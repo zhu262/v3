@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="APE ARCADE" />
+  <meta name="theme-color" content="#090913" />
+  <title>AACA APE QUEST · 澳洲建築師執業考試街機系統</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            pixel: ['"Press Start 2P"', 'monospace'],
+            vt: ['"VT323"', 'monospace'],
+            sans: ['"Noto Sans TC"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            arcadeBg: '#090913',
+            arcadePanel: '#121226',
+            arcadeCard: '#191936',
+            neonCyan: '#00f5d4',
+            neonGold: '#fee440',
+            neonPink: '#f15bb5',
+            neonPurple: '#9b5de5',
+            neonBlue: '#00bbf9',
+            neonGreen: '#38b000',
+            neonRed: '#ff2a6d',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: #090913;
+      color: #e2e8f0;
+      font-family: 'Noto Sans TC', system-ui, sans-serif;
+      background-image:
+        linear-gradient(rgba(0, 245, 212, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 245, 212, 0.04) 1px, transparent 1px);
+      background-size: 24px 24px;
+      padding-bottom: 88px;
+      overflow-x: hidden;
+    }
+    /* Subtle CRT Scanline Overlay */
+    .crt-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%,
+        rgba(0, 0, 0, 0.22) 50%
+      );
+      background-size: 100% 4px;
+    }
+    /* Arcade Pixel Box Borders */
+    .arcade-box {
+      background: #121226;
+      border: 2px solid #00f5d4;
+      box-shadow: 4px 4px 0px #000000, inset 0 0 12px rgba(0, 245, 212, 0.12);
+    }
+    .arcade-box-gold {
+      background: #15142b;
+      border: 2px solid #fee440;
+      box-shadow: 4px 4px 0px #000000, inset 0 0 12px rgba(254, 228, 64, 0.14);
+    }
+    .arcade-box-pink {
+      background: #19122b;
+      border: 2px solid #f15bb5;
+      box-shadow: 4px 4px 0px #000000, inset 0 0 12px rgba(241, 91, 181, 0.14);
+    }
+    .arcade-box-dim {
+      background: #14142b;
+      border: 2px solid #2e2e5e;
+      box-shadow: 3px 3px 0px #000000;
+    }
+    /* 3D Arcade Push Buttons */
+    .btn-arcade {
+      border: 2px solid #000;
+      box-shadow: 0 4px 0 #000;
+      transition: transform 0.07s ease, box-shadow 0.07s ease, filter 0.1s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+    .btn-arcade:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #000;
+    }
+    .btn-arcade:hover {
+      filter: brightness(1.08);
+    }
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.15; }
+    }
+    .animate-blink {
+      animation: blink 1.1s infinite;
+    }
+    /* Hide scrollbar for horizontal pill lists */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+  <div class="crt-overlay"></div>
+
+  <!-- TOP ARCADE HUD -->
+  <header class="sticky top-0 z-40 bg-[#090913]/95 backdrop-blur border-b-2 border-[#00f5d4] px-3 py-2.5">
+    <div class="max-w-3xl mx-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="font-pixel text-[10px] sm:text-xs bg-[#fee440] text-black px-2 py-1 border border-black shrink-0">1UP</span>
+          <div class="truncate">
+            <div class="font-pixel text-[10px] sm:text-xs text-[#00f5d4] tracking-wider truncate">APE QUEST · NSCA</div>
+            <div class="font-vt text-base sm:text-lg text-slate-300 leading-none mt-0.5" id="hud-rank">LV.1 GRADUATE</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Sound Toggle -->
+          <button id="btn-sfx" onclick="toggleSfx()" class="btn-arcade bg-[#191936] text-[#fee440] border-[#fee440] px-2 py-1 font-pixel text-[9px]" title="切換 8-Bit 音效">
+            SFX:ON
+          </button>
+          <!-- Cloud Sync Status -->
+          <button id="btn-sync" onclick="openSyncModal()" class="btn-arcade bg-[#191936] text-[#00f5d4] border-[#00f5d4] px-2 py-1 font-pixel text-[9px] flex items-center gap-1">
+            <span id="cloud-dot" class="inline-block w-2 h-2 bg-amber-400"></span>
+            <span id="cloud-label">SYNC</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- XP & HP Bars -->
+      <div class="grid grid-cols-12 gap-2 items-center mt-2">
+        <div class="col-span-8 flex items-center gap-2">
+          <span class="font-pixel text-[9px] text-[#fee440] shrink-0">EXP</span>
+          <div class="w-full h-3 bg-black border border-[#00f5d4] p-0.5">
+            <div id="hud-xp-bar" class="h-full bg-gradient-to-r from-[#00f5d4] to-[#00bbf9] transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <span id="hud-xp-text" class="font-vt text-base text-[#00f5d4] shrink-0">0/60</span>
+        </div>
+        <div class="col-span-4 flex items-center justify-end gap-2">
+          <span class="font-pixel text-[9px] text-[#f15bb5]">DAY</span>
+          <span id="hud-streak" class="font-pixel text-[10px] text-white bg-[#f15bb5]/20 border border-[#f15bb5] px-1.5 py-0.5">1</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT VIEWPORT -->
+  <main class="max-w-3xl mx-auto px-3 pt-4 space-y-4">
+
+    <!-- ==================== VIEW 1: STAGE SELECT (HOME / PC 1-60) ==================== -->
+    <section id="view-stages" class="space-y-4">
+      <!-- Continue / Resume Mission Banner -->
+      <div class="arcade-box-gold p-3.5 relative">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="font-pixel text-[10px] text-[#fee440] animate-blink">▶ CONTINUE MISSION?</span>
+          <span id="resume-pc-badge" class="font-pixel text-[9px] bg-[#fee440] text-black px-1.5 py-0.5">PC 1</span>
+        </div>
+        <div id="resume-title" class="font-bold text-white text-sm sm:text-base mb-1">1.1 Ethics · Regulatory Requirements &amp; Obligations</div>
+        <p id="resume-desc" class="text-xs text-slate-300 line-clamp-2 mb-3">載入上次學習斷點...</p>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="resumeLastPC()" class="btn-arcade bg-[#fee440] text-black font-pixel text-[10px] px-3 py-2">
+            PRESS START ▶
+          </button>
+          <button onclick="switchTab('flashcards')" class="btn-arcade bg-[#f15bb5] text-white font-pixel text-[10px] px-3 py-2">
+            DUE CARDS (<span id="due-count-badge">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <!-- 5 APE Topic Worlds Filter -->
+      <div>
+        <div class="font-pixel text-[10px] text-[#00f5d4] mb-2">SELECT WORLD (5 APE TOPICS)</div>
+        <div id="topic-filters" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <!-- Search & Status Filter -->
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input
+          id="pc-search"
+          type="text"
+          oninput="renderPCList()"
+          placeholder="搜尋 PC 編號、關鍵字 (如 CAA, NCC, Country, Novation)..."
+          class="w-full bg-black border-2 border-[#2e2e5e] focus:border-[#00f5d4] outline-none px-3 py-2 text-sm text-white placeholder-slate-500"
+        />
+        <select id="pc-status-filter" onchange="renderPCList()" class="bg-black border-2 border-[#2e2e5e] focus:border-[#00f5d4] outline-none px-3 py-2 text-xs font-bold text-[#00f5d4] shrink-0">
+          <option value="all">全部關卡 (60)</option>
+          <option value="unlearned">未攻略 (NEW)</option>
+          <option value="review">需複習 (GUARD)</option>
+          <option value="mastered">已破關 (CLEAR)</option>
+        </select>
+      </div>
+
+      <!-- PC List Container -->
+      <div id="pc-list" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== VIEW 2: FLASHCARDS (SPACED REPETITION) ==================== -->
+    <section id="view-flashcards" class="hidden space-y-4">
+      <div class="arcade-box-pink p-3 flex items-center justify-between">
+        <div>
+          <div class="font-pixel text-[10px] text-[#f15bb5]">MEMORY TRAINING · SM-2</div>
+          <div class="text-xs text-slate-300 mt-1">主動回憶高頻術語：先在腦中作答，再翻開卡片評分</div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="font-pixel text-xs text-[#fee440]" id="fc-progress-text">1 / 22</div>
+          <button onclick="resetFlashcardFilter()" class="text-[11px] text-[#00f5d4] underline mt-1">全部卡片</button>
+        </div>
+      </div>
+
+      <!-- Flashcard Arena -->
+      <div id="fc-arena" class="arcade-box p-5 min-h-[270px] flex flex-col justify-between relative">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span id="fc-category" class="font-pixel text-[9px] bg-[#00f5d4]/20 text-[#00f5d4] border border-[#00f5d4] px-2 py-1">CATEGORY</span>
+            <span id="fc-interval" class="font-vt text-lg text-[#fee440]">NEXT: NEW</span>
+          </div>
+          <h2 id="fc-front" class="text-xl sm:text-2xl font-black text-white tracking-wide leading-snug mb-2">Term</h2>
+          <p id="fc-hint" class="text-xs text-slate-400">點擊下方按鈕揭曉 NSCA 官方定義與實務考點</p>
+        </div>
+
+        <!-- Back Answer -->
+        <div id="fc-back-box" class="hidden mt-4 pt-4 border-t-2 border-dashed border-[#2e2e5e] space-y-2.5">
+          <div id="fc-back" class="text-sm sm:text-base text-slate-100 leading-relaxed"></div>
+          <div id="fc-example" class="bg-black/60 border-l-4 border-[#fee440] p-2.5 text-xs text-[#fee440]"></div>
+        </div>
+
+        <!-- Flip / Rating Controls -->
+        <div class="mt-6">
+          <button id="btn-fc-flip" onclick="flipFlashcard()" class="btn-arcade w-full bg-[#00f5d4] text-black font-pixel text-xs py-3">
+            FLIP CARD · 翻開解析
+          </button>
+
+          <div id="fc-rate-buttons" class="hidden grid grid-cols-3 gap-2">
+            <button onclick="rateFlashcard('hard')" class="btn-arcade bg-[#ff2a6d] text-white py-2.5 px-1 text-center">
+              <div class="font-pixel text-[9px]">MISS</div>
+              <div class="text-[11px] font-bold mt-0.5">不會 (今天)</div>
+            </button>
+            <button onclick="rateFlashcard('good')" class="btn-arcade bg-[#fee440] text-black py-2.5 px-1 text-center">
+              <div class="font-pixel text-[9px]">GUARD</div>
+              <div class="text-[11px] font-bold mt-0.5">模糊 (3天)</div>
+            </button>
+            <button onclick="rateFlashcard('easy')" class="btn-arcade bg-[#00f5d4] text-black py-2.5 px-1 text-center">
+              <div class="font-pixel text-[9px]">CRITICAL</div>
+              <div class="text-[11px] font-bold mt-0.5">掌握 (7天)</div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Term Index -->
+      <div class="arcade-box-dim p-3">
+        <div class="font-pixel text-[9px] text-slate-400 mb-2">QUICK JUMP (22 CORE TERMS)</div>
+        <div id="fc-pills" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: BOSS BATTLE (SCENARIO QUIZ) ==================== -->
+    <section id="view-quiz" class="hidden space-y-4">
+      <div class="arcade-box p-3.5 flex items-center justify-between">
+        <div>
+          <div class="font-pixel text-[10px] text-[#00f5d4]">BOSS BATTLE · NEP SCENARIO</div>
+          <div class="text-xs text-slate-300 mt-1">澳洲建築師實務兩難情境測驗（含錯題優先抽考）</div>
+        </div>
+        <div class="text-right">
+          <div class="font-pixel text-[10px] text-[#fee440]">SCORE</div>
+          <div id="quiz-score-display" class="font-pixel text-sm text-white mt-0.5">0 / 0</div>
+        </div>
+      </div>
+
+      <div id="quiz-card" class="arcade-box-dim p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <span id="quiz-pc-tag" class="font-pixel text-[9px] bg-[#9b5de5] text-white px-2 py-1">PC 5 · CAA</span>
+          <span id="quiz-q-num" class="font-vt text-lg text-slate-400">STAGE 1 / 15</span>
+        </div>
+
+        <p id="quiz-question" class="text-sm sm:text-base font-bold text-white leading-relaxed"></p>
+
+        <div id="quiz-options" class="space-y-2.5"></div>
+
+        <!-- Explanation Box -->
+        <div id="quiz-feedback" class="hidden p-3.5 border-2 text-xs sm:text-sm leading-relaxed space-y-1.5"></div>
+
+        <div class="flex justify-between items-center pt-2">
+          <button onclick="prevQuiz()" class="btn-arcade bg-[#191936] text-slate-300 border-[#2e2e5e] font-pixel text-[9px] px-3 py-2">
+            ◀ PREV
+          </button>
+          <button onclick="nextQuiz()" class="btn-arcade bg-[#fee440] text-black font-pixel text-[10px] px-4 py-2">
+            NEXT STAGE ▶
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: STATUS & GLOSSARY ==================== -->
+    <section id="view-stats" class="hidden space-y-4">
+      <div class="arcade-box p-4 space-y-3">
+        <div class="font-pixel text-xs text-[#00f5d4]">PLAYER STATUS · 備考戰力面板</div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-black border border-[#00f5d4] p-2.5">
+            <div class="font-pixel text-sm sm:text-base text-[#00f5d4]" id="stat-pc-cleared">0/60</div>
+            <div class="text-[11px] text-slate-400 mt-1">PC 已破關</div>
+          </div>
+          <div class="bg-black border border-[#f15bb5] p-2.5">
+            <div class="font-pixel text-sm sm:text-base text-[#f15bb5]" id="stat-fc-mastered">0/22</div>
+            <div class="text-[11px] text-slate-400 mt-1">術語已掌握</div>
+          </div>
+          <div class="bg-black border border-[#fee440] p-2.5">
+            <div class="font-pixel text-sm sm:text-base text-[#fee440]" id="stat-quiz-acc">0%</div>
+            <div class="text-[11px] text-slate-400 mt-1">模擬考勝率</div>
+          </div>
+        </div>
+
+        <!-- Topic Breakdown -->
+        <div id="topic-breakdown" class="space-y-2 pt-2"></div>
+      </div>
+
+      <!-- Cloud & Backup Panel -->
+      <div class="arcade-box-dim p-4 space-y-3">
+        <div class="font-pixel text-[10px] text-[#fee440]">SAVE DATA &amp; CLOUD SYNC</div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          目前使用 Firebase 雲端同步（專案 <code class="text-[#00f5d4]">dd2d-5705e</code>）。只要在任何手機或電腦瀏覽器使用相同的「玩家同步碼」，進度就會自動雙向同步。
+        </p>
+        <div class="flex gap-2">
+          <input id="sync-code-input" type="text" class="w-full bg-black border-2 border-[#00f5d4] px-3 py-2 text-sm font-mono text-[#00f5d4]" placeholder="輸入同步代碼，例如 dennis-ape" />
+          <button onclick="saveSyncCode()" class="btn-arcade bg-[#00f5d4] text-black font-pixel text-[9px] px-3 py-2 shrink-0">
+            LINK
+          </button>
+        </div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button onclick="forceCloudPull()" class="btn-arcade bg-[#191936] text-[#00f5d4] border-[#00f5d4] text-xs font-bold px-3 py-1.5">
+            ⬇ 從雲端強制讀取
+          </button>
+          <button onclick="exportJsonBackup()" class="btn-arcade bg-[#191936] text-slate-200 border-[#2e2e5e] text-xs font-bold px-3 py-1.5">
+            📋 複製 JSON 備份
+          </button>
+          <button onclick="importJsonBackup()" class="btn-arcade bg-[#191936] text-slate-200 border-[#2e2e5e] text-xs font-bold px-3 py-1.5">
+            📥 匯入 JSON
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BOTTOM ARCADE NAVIGATION BAR -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-[#090913]/95 backdrop-blur border-t-2 border-[#00f5d4] px-2 py-1.5">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 gap-1.5">
+      <button onclick="switchTab('stages')" id="nav-stages" class="btn-arcade bg-[#00f5d4] text-black py-2 px-1 text-center">
+        <div class="font-pixel text-[9px]">STAGES</div>
+        <div class="text-[11px] font-bold mt-0.5">60 關卡</div>
+      </button>
+      <button onclick="switchTab('flashcards')" id="nav-flashcards" class="btn-arcade bg-[#191936] text-slate-300 py-2 px-1 text-center">
+        <div class="font-pixel text-[9px]">CARDS</div>
+        <div class="text-[11px] font-bold mt-0.5">記憶閃卡</div>
+      </button>
+      <button onclick="switchTab('quiz')" id="nav-quiz" class="btn-arcade bg-[#191936] text-slate-300 py-2 px-1 text-center">
+        <div class="font-pixel text-[9px]">BOSS</div>
+        <div class="text-[11px] font-bold mt-0.5">模擬考題</div>
+      </button>
+      <button onclick="switchTab('stats')" id="nav-stats" class="btn-arcade bg-[#191936] text-slate-300 py-2 px-1 text-center">
+        <div class="font-pixel text-[9px]">STATUS</div>
+        <div class="text-[11px] font-bold mt-0.5">雲端/戰績</div>
+      </button>
+    </div>
+  </nav>
+
+  <!-- PC DETAIL MODAL -->
+  <div id="pc-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="arcade-box w-full max-w-2xl max-h-[90vh] overflow-y-auto p-4 sm:p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b-2 border-[#2e2e5e] pb-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="modal-pc-id" class="font-pixel text-xs bg-[#fee440] text-black px-2 py-1">PC 1</span>
+            <span id="modal-topic-tag" class="text-xs font-bold text-[#00f5d4]">Topic 1.1</span>
+          </div>
+          <h3 id="modal-pc-title" class="text-base sm:text-lg font-black text-white mt-2"></h3>
+        </div>
+        <button onclick="closePCModal()" class="btn-arcade bg-[#ff2a6d] text-white font-pixel text-xs px-2.5 py-1.5">X</button>
+      </div>
+
+      <!-- Registration Requirement -->
+      <div class="space-y-1.5">
+        <div class="font-pixel text-[9px] text-[#00f5d4]">AT THE POINT OF REGISTRATION (註冊建築師標準)</div>
+        <div id="modal-pc-req" class="bg-black/70 border border-[#00f5d4]/50 p-3 text-sm text-slate-100 leading-relaxed"></div>
+      </div>
+
+      <!-- Active Recall Toggle for Exam Examples -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-pixel text-[9px] text-[#fee440]">ACTIVE RECALL · 實務證明範例</span>
+          <button id="btn-reveal-example" onclick="revealModalExample()" class="btn-arcade bg-[#fee440] text-black font-pixel text-[9px] px-2.5 py-1">
+            顯示答案
+          </button>
+        </div>
+        <div id="modal-pc-example-mask" onclick="revealModalExample()" class="bg-[#191936] border-2 border-dashed border-[#fee440]/60 p-3.5 text-center cursor-pointer">
+          <div class="font-pixel text-[9px] text-[#fee440] mb-1">🔒 HIDDEN FOR ACTIVE RECALL</div>
+          <div class="text-xs text-slate-300">先想一想：在面試或筆試中如何舉例證明你具備此項能力？點擊揭曉官方範例</div>
+        </div>
+        <div id="modal-pc-example" class="hidden bg-black/70 border-l-4 border-[#fee440] p-3 text-xs sm:text-sm text-slate-200 leading-relaxed"></div>
+      </div>
+
+      <!-- Mastery Action Buttons -->
+      <div class="pt-2 border-t-2 border-[#2e2e5e]">
+        <div class="font-pixel text-[9px] text-slate-400 mb-2">RATE YOUR MASTERY (記錄學習進度)</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="setPCStatus('unlearned')" class="btn-arcade bg-[#191936] text-slate-300 border-[#2e2e5e] py-2.5 text-center">
+            <div class="font-pixel text-[9px]">RESET</div>
+            <div class="text-[11px] mt-0.5">重置未讀</div>
+          </button>
+          <button onclick="setPCStatus('review')" class="btn-arcade bg-[#fee440] text-black py-2.5 text-center">
+            <div class="font-pixel text-[9px]">GUARD</div>
+            <div class="text-[11px] font-bold mt-0.5">標記複習</div>
+          </button>
+          <button onclick="setPCStatus('mastered')" class="btn-arcade bg-[#00f5d4] text-black py-2.5 text-center">
+            <div class="font-pixel text-[9px]">CLEAR!</div>
+            <div class="text-[11px] font-bold mt-0.5">完全掌握</div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-[#fee440] text-black border-2 border-black shadow-[4px_4px_0_#000] px-4 py-2 font-bold text-xs"></div>
+
+  <!-- FIREBASE & APPLICATION LOGIC -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBINxIDNEx9Hqh5DO5rGs-Rueeaod-N0Jk",
+      authDomain: "dd2d-5705e.firebaseapp.com",
+      projectId: "dd2d-5705e",
+      storageBucket: "dd2d-5705e.firebasestorage.app",
+      messagingSenderId: "1061474945106",
+      appId: "1:1061474945106:web:e599333261dd7f4c62778b",
+      measurementId: "G-PSM0GTRD9C"
+    };
+
+    let db = null;
+    let unsubscribeSnapshot = null;
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+    } catch (e) {
+      console.warn("Firebase init warning:", e);
+    }
+
+    // ==================== 8-BIT ARCADE SYNTHESIZER ====================
+    let audioCtx = null;
+    function playTone(type) {
+      if (!state.sfx) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'select') {
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.setValueAtTime(780, now + 0.04);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now); osc.stop(now + 0.09);
+        } else if (type === 'coin') {
+          osc.frequency.setValueAtTime(987.77, now);
+          osc.frequency.setValueAtTime(1318.51, now + 0.07);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now); osc.stop(now + 0.25);
+        } else if (type === 'hit') {
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(554.37, now + 0.06);
+          osc.frequency.setValueAtTime(659.25, now + 0.12);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.start(now); osc.stop(now + 0.24);
+        } else if (type === 'miss') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(110, now + 0.22);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.start(now); osc.stop(now + 0.24);
+        }
+      } catch (_) {}
+    }
+
+    // ==================== CURRICULUM DATA (APE + 2021 NSCA PC 1-60) ====================
+    const TOPICS = [
+      { id: 'all', label: 'ALL (60)' },
+      { id: 'T1', label: '1. Ethics & Country' },
+      { id: 'T2', label: '2. Design & NCC' },
+      { id: 'T3', label: '3. Practice Mgmt' },
+      { id: 'T4', label: '4. Procurement & Cost' },
+      { id: 'T5', label: '5. Contract Admin' },
+    ];
+
+    const PC_DATA = [
+      { id: 1, topic: 'T1', ape: '1.1 Ethics / 2.1 Registration', title: 'Regulatory Requirements & Obligations', req: '展現對執業建築師法規與義務的理解，包含各州 Architects Act、專業行為準則（Code of Conduct）、持續專業發展（CPD）及專業責任險（PI Insurance）。', ex: '說明所屬州別註冊建築師的法定義務、Client Architect Agreement 中的行為準則條款，以及 Architects Award 下的勞資義務。' },
+      { id: 2, topic: 'T3', ape: '3.1 Practice Structures', title: 'Quality Assurance Systems', req: '在道德執業管理框架下，識別事務所資源並應用實務方法與品質保證系統（QA Systems），確保高效、一致且準時交付建築服務。', ex: '說明在專案中如何實施 QA 流程以管理資源、監控各階段交付成果，並建立出圖前的文件品質檢核機制（Checklist）。' },
+      { id: 3, topic: 'T1', ape: '1.4 Country / 2.5 Planning', title: 'Project Planning', req: '展現對專案規劃原則的理解，並納入對 Country（原住民土地連結）、環境永續、社區、利害關係人與專案成本的考量。', ex: '在前期盡職調查（Due Diligence）中識別專案相關的原住民族群、確認是否需進行文化遺產管理計畫（CHMP），並評估對水、空氣、土地的潛在影響。' },
+      { id: 4, topic: 'T3', ape: '3.1 / 3.2 Fees & Resourcing', title: 'Project Resource Planning', req: '應用專案與人員規劃及資源成本原則，建立務實且可達成的專案時程表（Timeframes）。', ex: '編製專案資源排程表（Resourcing Schedule），列出各階段交付成果、所需人員角色、預估工時及包含管銷與利潤的人力成本。' },
+      { id: 5, topic: 'T2', ape: '2.2 Client Relationships (CAA)', title: 'Client Architect Agreement (CAA)', req: '展現對不同採購模式下客戶建築師協議（CAA）核心要素的理解，能向業主解釋不同規模與類型專案適用的合約，包含部分服務（Partial Services）與分包顧問聘用。', ex: '針對小型總價合約專案起草聘任書（Fee Letter），或分析業主直接聘用次級顧問 vs. 建築師分包的利弊與責任風險。' },
+      { id: 6, topic: 'T2', ape: '2.2 Scope & Variations', title: 'Scope of Services Variations', req: '展現對建築師服務範圍變更（Scope of Services Variations）之通報與處理程序的理解。', ex: '當業主指令超出原定服務範圍時，評估對時程與交付成果的影響，並在執行前向業主提交書面服務範圍變更申請（Variation Request）取得核准。' },
+      { id: 7, topic: 'T2', ape: '2.2 Client Communication', title: 'Client / Stakeholder Communications & Approvals', req: '在整個專案過程中遵循清晰且一致的溝通流程，並於各關鍵節點（Hold Points）取得業主與利害關係人的書面核准。', ex: '保留與業主溝通的書面紀錄（會議紀錄、電郵確認），在進入下一設計階段前取得業主對設計成果與預算的正式簽核。' },
+      { id: 8, topic: 'T1', ape: '1.1 Ethics / 1.4 Country', title: 'First Nations Engagement Processes', req: '在建築服務全過程中，實施具文化回應性且有意義的參與流程，尊重 Country 的重要性以及與原住民和托雷斯海峽島民的互惠關係。', ex: '在專案計畫中制定原住民參與方案（Engagement Plan），識別傳統監護人（Traditional Custodians）與知識持有者，並確認其偏好的溝通方式。' },
+      { id: 9, topic: 'T4', ape: '4.1 Building Procurement', title: 'Procurement Methods', req: '展現對當代與新興建築採購模式（Lump Sum、D&C、Novation、CM 等）的理解，識別最適合專案的交付方式及其風險與對應合約。', ex: '比較 Design & Construct (D&C) 與傳統總價合約（Fixed Lump Sum）的優缺點，說明各自對建築師服務階段與顧問合約的影響。' },
+      { id: 10, topic: 'T1', ape: '1.5 Sustainability', title: 'Whole Life Carbon (WLC)', req: '展現對採購方式、材料、構件與營建系統之全生命週期碳排（含營運碳與隱含碳 Embodied Carbon）影響的理解。', ex: '依據 EN 15978 階段（A1-A5、B1-B7、C1-C4、D），解釋不同結構系統與建材選擇如何影響前期隱含碳與長期營運碳排。' },
+      { id: 11, topic: 'T4', ape: '4.1 Procurement / 4.3 Consultants', title: 'Procurement Process', req: '評估並向業主建議適當的採購流程，考量其對設計、文件製作與專案交付各階段的影響，並就專業顧問服務範圍提供建議。', ex: '向商業開發案業主說明若採用 D&C 模式，結構與機電工程師在施工階段的服務範圍（Scope of Service）將如何調整。' },
+      { id: 12, topic: 'T2', ape: '2.3 Statutory Controls & NCC', title: 'Statutory Requirements / Building Codes / Standards', req: '依據相關建築法規（NCC）、澳洲標準（AS）、技術規範與規劃條例（含氣候變遷影響），提供獨立、具文化回應性且客觀的專業建議。', ex: '在概念與細部設計中整合規劃許可條件（Conditions of Consent）、防火區劃與無障礙規範，並判斷何時採用 DTS 或 Performance Solution。' },
+      { id: 13, topic: 'T2', ape: '2.3 Documentation Processes', title: 'Documentation Processes', req: '識別並應用適合所選採購流程的各階段文件編製策略與排程，以促進專案順利交付。', ex: '制定各階段交付文件清單（Deliverables List），並在 D&C 早期工程（Early Works）發包時提前協調結構與機電介面。' },
+      { id: 14, topic: 'T5', ape: '5.1 / 5.2 / 5.3 Contract Admin', title: 'Construction Services Provisions / CA Systems', req: '依據合約條款與採購流程，識別並應用履行合約管理義務所需的施工階段服務與合約管理系統。', ex: '建立施工階段的檔案歸檔系統、RFI 與送審追蹤表（Registers），區分建築師作為業主代理人與「獨立公正認證者」的雙重角色。' },
+      { id: 15, topic: 'T1', ape: '1.2 Copyright & Moral Rights', title: 'Copyright and Moral Rights', req: '遵守與著作權（Copyright）、精神權利（Moral Rights）、文化知識著作權及智慧財產權相關的法律與道德義務。', ex: '在 CAA 中納入專案專屬著作權授權條款；接手其他建築師未完成案件時，核實業主是否取得原建築師授權並尊重署名權與完整權。' },
+      { id: 16, topic: 'T2', ape: '2.4 Risk & Insurances', title: 'Risk Management', req: '在建築服務全過程中應用風險管理與緩解策略，包含設計安全（Safety in Design）、專案風險、氣候變遷韌性及適當保險。', ex: '使用風險矩陣（Risk Matrix）評估專案風險、執行 BAL 山火等級規範，並落實 WHS 法規下的設計安全評估流程。' },
+      { id: 17, topic: 'T1', ape: '1.4 Designing with Country', title: 'Caring for Country', req: '理解原住民與托雷斯海峽島民守護土地（Care for Country）的願景，以及這些願景如何指導建築設計。', ex: '在 Return Brief 中納入與專案基地相關的原住民社群對守護土地的願景，讓生態修復與土地連結成為設計核心。' },
+      { id: 18, topic: 'T2', ape: '2.2 / 2.3 Concept Design', title: 'Iterative Concept Design Processes', req: '在制定與精煉概念設計方案時，應用創意想像、設計先例、研究、新興知識與批判性評估（含三維量體與空間品質探索）。', ex: '針對任務書、預算與法規提出多個概念方案，並透過面積表比較或碳排估算向業主與利害關係人簡報並迭代優化。' },
+      { id: 19, topic: 'T4', ape: '4.3 Project Cost Control', title: 'Project Feasibility Assessments', req: '使用定性與定量方法識別、分析與評估業主專案需求與目標，並在聘任條款要求下協助成本估算師判定專案可行性。', ex: '編製可行性研究報告（Feasibility Study），分析基地規劃限制、容積包絡線（Building Envelope）與比較面積表以評估開發效益。' },
+      { id: 20, topic: 'T4', ape: '4.3 Project Cost Control', title: 'Project Budgets', req: '根據專案需求、相關法規、法定規劃要求與建築規範，評估專案預算與時程的合理性。', ex: '識別特定法規對成本與工期的額外影響（例如基地位於山火區需符合 AS 3959 BAL 等級，將提高造價並延長審批時間）。' },
+      { id: 21, topic: 'T4', ape: '4.3 Project Cost Control', title: 'Establishing Project Budgets', req: '基於對成本規劃、價值管理（Value Management）及影響造價因素的理解，應用專案預算或與工料測量師（QS）合作建立預算。', ex: '提供標準化的面積表與設計說明協助 QS 編製概算；若建築師自行提供初步造價意見（Opinion of Probable Cost），須加註免責聲明並確認 PI 保險承保範圍。' },
+      { id: 22, topic: 'T2', ape: '2.4 Risk / 4.2 Tendering', title: 'Conflicts of Interest', req: '識別並管理因實際或潛在利益衝突（Real or Perceived Conflicts of Interest）所產生的風險。', ex: '依據各州建築師行為準則與 AS 4120 招標規範，在招標或專案任何階段若發現與投標廠商存在利益關聯，立即向業主書面揭露。' },
+      { id: 23, topic: 'T2', ape: '2.2 Client Relationships', title: 'Return Brief', req: '針對業主需求編製設計任務回覆書（Return Brief），並指出任何偏離或不符規定的項目，提交業主與利害關係人核准。', ex: '在概念與方案設計里程碑編製 Return Brief，整合業主願景、永續目標與法規限制，並作為後續追蹤設計變更的基準文件。' },
+      { id: 24, topic: 'T2', ape: '2.2 / 2.5 Feasibility', title: 'Project Development Options', req: '針對專案任務書的目標、預算、使用意圖、風險、時程與環境永續考量，編製並分析多種專案開發方案。', ex: '針對同一基地提出不同量體配置或分期開發選項，並建立評估矩陣協助業主權衡造價、工期與永續效益。' },
+      { id: 25, topic: 'T2', ape: '2.3 Design Research', title: 'History and Theory of Architecture', req: '在前期設計研究與概念設計發展中，運用建築歷史與理論知識（類型學、材料演進、文化意義）指導設計決策。', ex: '透過先例分析（Precedent Studies）與建築類型研究，將基地歷史脈絡與社會文化價值轉化為概念設計圖解。' },
+      { id: 26, topic: 'T2', ape: '2.5 Planning & Site Analysis', title: 'Site, Cultural and Contextual Analysis', req: '在前期設計研究中進行全面的基地物理環境（Site）、文化（Cultural）與都市脈絡（Contextual）分析。', ex: '綜合微氣候日照風向、原住民文化脈絡與周邊都市紋理，建立一套指導後續設計評估的基地設計準則。' },
+      { id: 27, topic: 'T1', ape: '1.4 Designing with Country', title: 'First Nations Engagement in Concept Design', req: '理解如何將透過參與過程分享的原住民知識、世界觀與視角，以有意義、尊重且適當的方式融入概念設計中。', ex: '與原住民社群共同設計（Co-design），避免表面化的圖騰裝飾，而是從空間動線、景觀與場所精神體現對土地的尊重。' },
+      { id: 28, topic: 'T1', ape: '1.5 Sustainability', title: 'Preliminary Design Research', req: '在前期設計研究與概念設計階段，運用建築科學與技術、環境科學及行為與社會科學知識以優化專案績效。', ex: '將被動式太陽能設計、熱舒適度研究與使用者行為模式納入設計準則，並以此檢驗各概念方案的表現。' },
+      { id: 29, topic: 'T1', ape: '1.3 Cultural Knowledge', title: 'Evaluation of Design Options', req: '依據基地所體現的遺產、文化與社區價值以及專案需求，發展並評估設計方案（包含多元文化與社會公平性）。', ex: '在設計說明書中評估方案對不同社區群體的包容性與無障礙友善度，確保設計不會無意間造成空間排斥。' },
+      { id: 30, topic: 'T2', ape: '2.5 Authority Approvals', title: 'Project Siting', req: '探索專案選址與建築配置（Siting）選項，整合文化、社會、經濟與氣候風險（洪水、山火）因素的資訊與分析。', ex: '繪製基地機會與限制分析圖（Opportunities & Constraints），比較不同建築坐向對日照、施工動線與維護成本的影響。' },
+      { id: 31, topic: 'T1', ape: '1.5 Sustainability', title: 'Environmental Sustainability', req: '在專案全生命週期中，識別、分析並整合與環境永續相關的資訊（能源、水資源、資源耗竭、廢棄物與碳排放）。', ex: '在概念設計報告中整合永續顧問的能源與水資源模擬數據，設定專案的綠建築與減碳量化指標。' },
+      { id: 32, topic: 'T2', ape: '2.5 Authority Approvals', title: 'Planning Principles / Statutory Planning', req: '將規劃原則與法定規劃要求（分區 Zoning、高度限制、退縮 Setbacks、深土綠化、文化遺產疊圖）應用於基地與概念設計。', ex: '查詢當地 Council 規劃工具（Planning Scheme），評估建築包絡線與日照陰影限制，並在設計中回應或提出合理的規劃變通依據。' },
+      { id: 33, topic: 'T1', ape: '1.5 Sustainability / 4.3 Consultants', title: 'Integration of Sustainable Environmental Systems', req: '根據專業顧問建議，調查、協調並將永續環境系統（水循環、熱環境、採光與聲學）整合至設計中。', ex: '協調機電與 ESD 顧問的建議，將雨水回收、自然通風煙囪效應與高效遮陽系統整合進建築立面與剖面設計。' },
+      { id: 34, topic: 'T4', ape: '4.3 Stakeholders', title: 'Communication with Stakeholders', req: '使用適合不同受眾且具文化回應性的方法（語言、場地選擇、視覺圖面），向業主、利害關係人與社區傳達概念設計提案。', ex: '針對非專業背景的社區或原住民代表，調整簡報語言與實體模型展示方式，確保溝通環境具文化安全性（Cultural Safety）。' },
+      { id: 35, topic: 'T1', ape: '1.5 Sustainability', title: 'Operational and Embodied Carbon', req: '在發展設計概念時，評估材料、構件、營建系統與供應鏈（含運輸）的營運碳與隱含碳影響，以邁向淨零全生命週期碳排。', ex: '優先評估保留既有建築結構（Adaptive Reuse）相較於拆除重建的減碳效益，並在材料規範中要求提供產地與碳足跡數據。' },
+      { id: 36, topic: 'T1', ape: '1.4 Designing with Country', title: 'Continued Engagement in Detailed Design', req: '應用創意、設計先例與對原住民的持續參與，產出在土地健康福祉、基地規劃、空間動線與材料選擇上高度整合的細部設計。', ex: '在細部設計階段與當地原住民社群測試景觀植栽與在地材料選用的文化適切性，並納入生態修復設計。' },
+      { id: 37, topic: 'T2', ape: '2.3 Documentation & NCC', title: 'Documentation Appropriate for Construction', req: '產出及時、準確、完整且易於理解的施工圖說（IFC Documentation），確保承包商能據以報價、採購與施工。', ex: '編製完整的放樣圖（Setout Drawings）、門窗表、天花反射圖與規範書（Specifications），並在發圖前執行嚴格的跨專業圖面核對。' },
+      { id: 38, topic: 'T3', ape: '3.1 / 4.3 Cost Control', title: 'Value Management Processes', req: '在預算與時間限制內工作並維持既定設計意圖，包含在受聘時參與價值管理（Value Management, VM）流程。', ex: '當造價超出預算時，主導 VM 研討提出替代構造或材料方案，並向業主清楚說明每個省錢選項對設計品質與長期維護的影響。' },
+      { id: 39, topic: 'T4', ape: '4.3 Consultants', title: 'Material Selections / Structural & Construction Systems', req: '將概念設計階段確立的材料選擇、結構與營建系統整合至細部設計與施工文件中。', ex: '協調結構系統選擇對樓層高度、管線穿樑位置、外牆掛接方式及防水細部的連鎖影響。' },
+      { id: 40, topic: 'T3', ape: '3.1 Practice Mgmt', title: 'Design Presentations to Stakeholders', req: '在規定時程內解決並呈現連貫的細部設計方案，以取得業主與利害關係人的正式核准。', ex: '準備結構清晰的細部設計簡報包（圖紙、材料板、合規報告），引導業主在預算與時程框架內做出決策並簽核。' },
+      { id: 41, topic: 'T4', ape: '4.3 Consultants', title: 'Consultant Coordination', req: '協調並將專業顧問（結構、機電、消防、聲學等）的輸入資訊整合至細部設計與施工文件中。', ex: '透過 BIM 碰撞檢測（Clash Detection）或圖面疊圖，協調結構樑位與機電風管穿孔，並產出整合後的天花反射圖。' },
+      { id: 42, topic: 'T2', ape: '2.5 Authority Approvals', title: 'Planning Applications', req: '編製符合規劃法規的規劃申請（Development / Planning Application）文件，並在取得業主書面同意後提交主管機關。', ex: '整合規劃顧問與各專業報告（交通、樹木、排水），撰寫規劃報告（Planning Report），取得業主簽署後送件並回覆機關補件要求（RFI）。' },
+      { id: 43, topic: 'T4', ape: '4.1 Procurement', title: 'Early Contractor Involvement (ECI)', req: '在文件編製早期與指定承包商合作，識別關鍵施工方法（Buildability）的機會與限制。', ex: '在 ECI 採購模式下，利用承包商對長交期設備（Long Lead Items）與施工分期的建議優化設計，同時確保所有設計變更均經業主批准。' },
+      { id: 44, topic: 'T4', ape: '4.3 Consultants', title: 'Consultants Communication & Coordination', req: '依據聘任條款，在協調相關顧問、製造商與供應商時保持有效且清晰的溝通。', ex: '主持顧問協調會議並發布會議紀錄（Minutes），對顧問圖說進行紅線標註（Mark-ups）以釐清專業分工介面。' },
+      { id: 45, topic: 'T1', ape: '1.5 Sustainability / 2.3 NCC', title: 'Quality and Performance Standards', req: '針對所選材料、飾面、配件與系統提名並整合品質與性能標準（NCC、AS、NatHERS），同時考量對 Country、環境與全生命週期碳排的影響。', ex: '在材料規範書中明確規定防火、聲學與節能等級（如 WERS 門窗能效），並審查供應鏈來源以防範施工階段的不當替代。' },
+      { id: 46, topic: 'T2', ape: '2.3 Documentation', title: 'Project Documentation', req: '產出符合合約與採購程序要求，並遵守法規控制、建築標準規範及施工與規劃許可條件的專案文件。', ex: '根據採購方式調整出圖深度（例如 D&C 招標文件可能為 70% 深度搭配性能規範與設計意圖圖說，而傳統總價合約則需 100% 完整 IFC 圖說）。' },
+      { id: 47, topic: 'T3', ape: '3.1 Quality Assurance', title: 'Accurate Documents', req: '為相關利害關係人完成並傳達準時、準確的文件，包含圖紙、模型、規範書、明細表與施工文件。', ex: '建立文件發行前內部審核機制（QA Review）與完整專案紀錄，避免因圖面矛盾或資訊遺漏引發施工索賠與專業過失風險。' },
+      { id: 48, topic: 'T3', ape: '3.1 Practice Mgmt / 4.1 Procurement', title: 'Procurement Method Implications for Delivery', req: '根據對所選採購方法及其對專案交付影響的評估，選擇並實施適當的專案管理系統。', ex: '針對不同採購模式建立對應的專案管理流程圖與標準表單（Templates），明確建築師在合約中的權責邊界。' },
+      { id: 49, topic: 'T3', ape: '3.1 Practice Mgmt', title: 'Project Team Structures', req: '建立並實施必要的專案團隊架構，以交付適合所選採購流程的完整專業服務或部分服務。', ex: '繪製專案組織架構圖（Org Chart），明確定義從概念設計到施工階段各團隊成員的角色、職責與溝通回報線。' },
+      { id: 50, topic: 'T1', ape: '1.4 Country / 5.4 Liability', title: 'Continued Engagement with First Nations Peoples', req: '在專案及交付的所有階段（含施工與竣工），以有意義、尊重且適當的方式持續與相關原住民與托雷斯海峽島民保持互動。', ex: '在 QA 系統中追蹤原住民參與進度，於施工階段定期向傳統監護人匯報，並編製「文化專案日誌（Cultural Project Diary）」傳承場所知識。' },
+      { id: 51, topic: 'T4', ape: '4.2 Tendering', title: 'Contractor Selection', req: '向業主提供建議並主導（或參與）依據約定採購方式與施工合約遴選合格承包商的流程。', ex: '遵循 AS 4120 招標準則進行公平透明的招標，編製投標者資格審查表與標單核對報告（Tender Reconciliation Report）供業主決標。' },
+      { id: 52, topic: 'T5', ape: '5.1 Construction Contracts', title: 'Contractual Relationship Defined by Procurement', req: '基於對不同合約關係含義的理解，應用所選採購方法及相關施工合約中隱含的原則與機制。', ex: '向業主分析合約更替（Novation）後建築師與原業主、總包商之間合約關係與忠誠義務的轉變，並評估各方風險分配。' },
+      { id: 53, topic: 'T1', ape: '1.5 Sustainability / 5.3 CA', title: 'Advice to Client on Procurement Methods', req: '就所選採購方法在施工階段對成本、時間、全生命週期影響及品質控制的衝擊，向業主提供專業建議。', ex: '使用加權評估矩陣向業主說明不同採購策略在工期速度、造價確定性、設計控制權與全生命週期品質之間的取捨。' },
+      { id: 54, topic: 'T5', ape: '5.1 / 5.2 / 5.3 Site Inspections', title: 'Periodic Site Visits', req: '依據施工合約規定監控施工進度與品質（包含定期工地視察 Periodic Site Visits）。', ex: '執行定期工地巡檢並撰寫工地報告（Site Report），在隱蔽工程覆蓋前檢查品質；必要時依合約發出「開挖/打開檢查（Open up the works）」指令。' },
+      { id: 55, topic: 'T2', ape: '2.4 Risk / 3.4 Insurances', title: 'Record Keeping and Document Control', req: '在施工階段應用適當且一致的紀錄保存、文件控制（Document Control）與修訂狀態管理系統。', ex: '使用圖面修訂版次（Revision Letters/Numbers）、雲朵標記（Clouding）變更處，並隨每次發圖附上包含收件人與發行目的之文件傳遞單（Transmittal）。' },
+      { id: 56, topic: 'T5', ape: '5.1 / 5.2 / 5.3 Defects & Substitutions', title: 'Identification of Defects & Substitutions', req: '應用適當且一致的系統來識別施工缺陷（Defects）、追蹤整改（Rectifications）及審批材料替代（Substitutions）。', ex: '在竣工（Practical Completion）與保固期滿（DLP）時編製含照片與定位的缺陷清單（Snag List）；審批材料替代時嚴格查驗技術規格與認證是否「同等或更優（Like for Like）」。' },
+      { id: 57, topic: 'T5', ape: '5.3 Contract Administration', title: 'Contract Administration (Certification & Claims)', req: '應用所選施工合約明確規定的相關流程，辦理估驗計價認證（Progress Claims）、工程變更（Variations）、工期展延（EOT）、工程指令、RFI 與實質竣工（Practical Completion）。', ex: '嚴格遵守合約規定的工作日（Business Days）時限簽發付款證書；審查承包商 EOT 申請時，核實延誤是否確實影響要徑（Critical Path）。' },
+      { id: 58, topic: 'T5', ape: '5.3 Contract Completion', title: 'Contract Documents for Contract Completion', req: '根據施工合約與相關建築及規劃法規要求，完成並向業主及主管機關核發竣工所需之全套合約文件。', ex: '使用竣工檢核表彙整竣工圖（As-built Drawings）、設備操作與維護手冊（O&M Manuals）、保固書與法定許可文件，以取得使用執照（Occupancy Permit）。' },
+      { id: 59, topic: 'T2', ape: '2.4 Risk Management', title: 'Preparing and Recording Documentation', req: '理解並緩解與編製及保存文件相關的風險（防範專業過失索賠並符合各州建築師法規紀錄保存義務）。', ex: '建立標準化的專案日誌、會議紀錄、業主指令書面確認與財務交易存檔制度，確保在發生爭議或保險理賠時具備完整舉證能力。' },
+      { id: 60, topic: 'T5', ape: '5.3 / 5.4 Post Construction', title: 'Post Occupancy Evaluation (POE)', req: '在聘任條款要求下，應用適當的方法進行使用後評估（POE）與生命週期評估。', ex: '在建築完工使用 6 至 12 個月後，配合獨立專家執行基準化問卷調查與能耗實測，評估建築實際表現是否達成設計目標。' },
+    ];
+
+    // ==================== 22 CORE TERMINOLOGY FLASHCARDS ====================
+    const FLASHCARDS = [
+      { id: 'fc1', cat: 'Country & Culture', front: 'Cultural Safety (文化安全)', back: '一個對所有人而言都安全的環境，沒有對他人身份的質疑或否定。要求建築師具備自我覺察，避免個人偏見或制度性做法無意間貶低或削弱原住民社群。', ex: 'NSCA p.13：區別於單純的「文化知識」，Cultural Safety 強調被服務者主觀感受到的尊重與安全。' },
+      { id: 'fc2', cat: 'Country & Culture', front: 'Vouching (文化引薦 / 背書)', back: '透過已融入原住民社群的文化轉譯者（Cultural Translators）或關係引導人，以符合文化禮儀的方式進行雙向介紹——確認你是誰以及你的良好品格。', ex: 'NSCA p.14：在進行 First Nations Engagement 時，切忌貿然聯繫，應透過合法的 Vouching 建立信任。' },
+      { id: 'fc3', cat: 'Country & Culture', front: 'Law (大寫) vs. law (小寫) vs. lore', back: '大寫 Law 指夢世紀（Dreaming）傳承下來、人類不可更改的土地法則與協議；小寫 law 指外來引進的成文法；lore 指透過故事、歌謠代代相傳的傳統知識。', ex: 'NSCA p.15：建築師必須理解大寫 Law 與 lore 相互依存，且不可被現代成文法單方面取代。' },
+      { id: 'fc4', cat: 'Country & Culture', front: 'ICIP (Indigenous Cultural & Intellectual Property)', back: '原住民文化與智慧財產權，保護第一民族的遺產與文化。澳洲目前尚無單一專法，通常需透過著作權法、商標法及專案專屬協議條款來保護。', ex: 'NSCA p.21 / PC15：建築師擁有設計圖說的著作權，但永遠不擁有「文化知識的著作權（Authorship of Cultural Knowledge）」。' },
+      { id: 'fc5', cat: 'Sustainability', front: 'Whole Life Carbon (WLC 全生命週期碳排)', back: '建築物在整個生命週期中產生的所有溫室氣體總和（kgCO2e/m²），包含「營運碳（Operational Carbon, B6）」與「隱含碳（Embodied Carbon, A1-A5, B1-B5, C1-C4）」。', ex: 'NSCA p.16-17：依據 CEN EN 15978 標準計算，模組 D（回收再利用效益）需分開單獨報告。' },
+      { id: 'fc6', cat: 'Sustainability', front: 'Upfront Carbon (前期隱含碳)', back: '建築物在正式啟用前所產生的隱含碳排放，涵蓋原料開採、運輸至工廠、建材製造（A1-A3）以及運往工地與施工建造過程（A4-A5）。', ex: 'NSCA p.17：設計初期選擇保留舊建築（Adaptive Reuse）或低碳結構系統，對削減 Upfront Carbon 影響最大。' },
+      { id: 'fc7', cat: 'Sustainability', front: 'Mitigation vs. Adaptation (減緩 vs. 調適)', back: 'Mitigation（減緩）指透過優良設計降低碳排以減緩氣候變遷（如邁向淨零碳建築）；Adaptation（調適）指設計建築與社區以適應已無法避免的氣候衝擊（如洪水、極端高溫、山火韌性）。', ex: 'NSCA p.18 / PC16：兩者皆為当代建築師應對氣候變遷的核心責任。' },
+      { id: 'fc8', cat: 'Practice & Law', front: 'Copyright vs. Moral Rights (著作權 vs. 精神權利)', back: 'Copyright 屬於「經濟權利」，可透過合約轉讓（Assignment）或授權（Licence），受僱員工作品通常歸雇主所有；Moral Rights 屬於創作者個人的「非經濟權利」（署名權、反對不實署名、作品完整權），不可轉讓或出售。', ex: 'NSCA p.20-21 / PC15：修改其他建築師的既有建築或接手專案時，必須同時處理這兩項權利。' },
+      { id: 'fc9', cat: 'Practice & Law', front: 'Client Architect Agreement (CAA)', back: '業主與建築師之間的正式書面聘任合約。大多數州《建築師法》規定開工前必須以書面約定費用、服務階段、採購模式、預算、著作權、變更與終止條款。', ex: 'NSCA p.19 / PC5：未簽訂書面 CAA 即開始工作，可能構成違反專業行為準則（Unsatisfactory Professional Conduct）。' },
+      { id: 'fc10', cat: 'Practice & Law', front: 'Partial Services (部分服務)', back: '建築師僅受聘執行部分核心服務（例如僅做 Concept Design、僅做到 Tender 階段，或僅做部分施工管理）。必須在 CAA 中明確界定服務邊界與免責條款，防範他人修改設計帶來的連帶風險。', ex: 'NSCA p.22 / PC5：接手其他建築師的圖紙繼續做 Partial Services 前，須核實版權並評估 PI 保險覆蓋範圍。' },
+      { id: 'fc11', cat: 'Practice & Law', front: 'Quality Assurance (QA) vs. Quality Control (QC)', back: 'QA（品質保證）著重於「事前預防」，透過標準化工作流程、人員配置與設計前檢核避免錯誤發生；QC（品質控制）著重於「事後檢測」，在文件發出前或工地視察時找出缺陷。', ex: 'NSCA p.25 / PC2：ISO 9001 品質管理系統採用 Plan-Do-Check-Act 循環持續改進。' },
+      { id: 12, id: 'fc12', cat: 'Practice & Law', front: 'Safety in Design (設計安全 / SiD)', back: '依據澳洲各州 WHS Act，設計師有法定義務在設計階段消除或降低建築物在施工、維護、清潔與使用過程中的職業健康安全風險。', ex: 'NSCA p.26 / PC16：SiD 五步驟：1.危害識別 → 2.風險評估 → 3.控制措施 → 4.行動計畫 → 5.持續維護管理。' },
+      { id: 'fc13', cat: 'Procurement', front: 'Novation (合約更替)', back: '常見於 Design & Construct (D&C) 模式：業主先聘請建築師完成前期設計，隨後透過三方更替協議（Novation Deed）將建築師合約轉讓給得標總包商，建築師改為對總包商負責。', ex: 'NSCA p.22 / PC52：Novation 後建築師不再擔任業主的獨立合約管理人，且需注意對原有設計意圖的控制力下降。' },
+      { id: 'fc14', cat: 'Procurement', front: 'Early Contractor Involvement (ECI)', back: '在設計文件尚未完成前即引入承包商，提供可施工性（Buildability）、供應鏈長交期設備（Long Lead Items）與即時造價建議，常見於 GMP、CM 或 MC 合約。', ex: 'NSCA p.82 / PC43：ECI 階段所有設計決策仍必須由業主（Principal）最終批准，建築師需建立清晰的指揮鏈。' },
+      { id: 'fc15', cat: 'Cost & Brief', front: 'Project Costs vs. Construction Costs', back: 'Project Costs（專案服務成本）指建築師事務所為提供專業服務所需的內部直接與間接成本（與建築師設計費相關）；Construction Costs / Cost of Works 則指實際工程營建費用。', ex: 'NSCA p.23：向業主溝通預算時，必須明確區分工程造價、顧問費、GST 與預備金（Contingency）。' },
+      { id: 'fc16', cat: 'Cost & Brief', front: 'Return Brief (設計任務回覆書)', back: '建築師與顧問團隊針對業主需求（Client Brief）進行批判性分析後編製的文件，包含業主願景、永續目標、法規限制與功能需求，需在各里程碑取得業主簽核。', ex: 'NSCA p.59 / PC23：在部分採購模式下，Return Brief 會轉化為合約文件之一的 Principal\'s Project Requirements (PPR)。' },
+      { id: 'fc17', cat: 'Contract Admin', front: 'Dual Role of Contract Administrator (雙重角色)', back: '建築師擔任施工合約管理人（Superintendent/CA）時具有雙重身份：發出業主指令時為「業主代理人（Agent）」；進行估驗計價、變更審核與工期展延認證時，必須作為「獨立公正第三方（Independent Certifier）」。', ex: 'NSCA p.98 / PC57：認證時偏袒業主或承包商均屬違約，在昆士蘭州等地區執行 CA 服務還須具備特定執照。' },
+      { id: 'fc18', cat: 'Contract Admin', front: 'Critical Path & EOT (要徑與工期展延)', back: '承包商申請工期展延（Extension of Time, EOT）時，必須證明延誤事件確實影響了施工進度表上的「要徑（Critical Path）」，合約管理人方可依法核准展延。', ex: 'NSCA p.98-99 / PC57：在某些合約條款下，即使承包商未提出申請，CA 亦有義務在業主造成延誤時主動展延工期（Prevention Principle）。' },
+      { id: 'fc19', cat: 'Contract Admin', front: 'Substitutions (材料替代審批)', back: '施工期間承包商請求更換指定建材時，建築師必須進行嚴格審查，確保替代品至少達到「同等或更優（Like for Like）」的技術性能、防火/聲學認證與保固條件。', ex: 'NSCA p.96 / PC56：若替代品涉及結構或機電等非建築師專業領域，必須轉交對應的專業顧問審批，切勿越權簽核。' },
+      { id: 'fc20', cat: 'Contract Admin', front: 'Practical Completion vs. Final Certificate', back: 'Practical Completion（實質竣工）指工程已完工可交付使用（僅剩極輕微瑕疵），此時簽發實質竣工證書並啟動保固期（DLP）；Final Certificate（最終證書）於 DLP 期滿且所有缺陷修復完成後簽發，結清保留款。', ex: 'NSCA p.20 / PC57：實質竣工通常也是計算逾期違約金（Liquidated Damages）的截止點。' },
+      { id: 'fc21', cat: 'Contract Admin', front: 'Document Transmittal & Clouding', back: '施工階段發圖必須附帶文件傳遞單（Transmittal），載明專案名、發行日期、圖號與修訂版次（Revision）、檔案格式、發行目的與分發名單；圖面修改處須以「雲朵線（Clouding）」標示。', ex: 'NSCA p.95 / PC55：嚴謹的文件控制（Document Control）是防禦專業過失訴訟的核心證據。' },
+      { id: 'fc22', cat: 'Post Occupancy', front: 'Post Occupancy Evaluation (POE)', back: '建築物交付使用後（通常在完工後 6 至 12 個月），依據明確評估標準對建築性能、能耗與使用者滿意度進行的系統性獨立評估。', ex: 'NSCA p.102 / PC60：POE 最好由獨立於設計師、業主與租戶之外的第三方機構執行以確保客觀性。' },
+    ];
+
+    // ==================== 15 SCENARIO QUIZ QUESTIONS ====================
+    const QUIZ_DATA = [
+      {
+        pc: 'PC 5 · CAA',
+        q: '一位熟識的開發商客戶急著下週向銀行申請融資，要求你先在週末畫出概念設計與面積表，並口頭承諾「下週一再補簽 Client Architect Agreement (CAA)」。根據 NSCA 與各州《建築師法》，最正確的做法是？',
+        options: [
+          '基於信任先開始設計，但保留圖紙浮水印直到簽約',
+          '拒絕在未簽訂書面 CAA 之前展開服務，向客戶解釋在開工前以書面約定服務範圍、費用與條款是法定義務',
+          '先口頭報價並發一封簡訊確認，即可合法開始計算設計費',
+          '先讓事務所裡的畢業生繪圖，只要註冊建築師不簽名就不算執業'
+        ],
+        ans: 1,
+        exp: '根據 PC 5（Explanatory Notes p.33），大多數州《建築師法》強制規定建築師在展開任何服務前必須以書面形式與客戶約定費用、服務範圍與條款，未簽約即開工可能構成專業不當行為（Unsatisfactory Professional Conduct）。'
+      },
+      {
+        pc: 'PC 57 · Contract Admin',
+        q: '在傳統總價合約（Lump Sum Contract）施工期間，業主私下告訴你：「這個月資金周轉較緊，請你把承包商第 4 期估驗計價（Progress Claim）的認證金額壓低 20%，隨便找個理由扣留。」作為合約管理人（CA），你該如何處理？',
+        options: [
+          '聽從業主指示，因為建築師是由業主付費聘請的代理人',
+          '折衷扣減 10%，在業主與承包商之間取得平衡',
+          '拒絕業主的要求，向業主說明在評估與認證付款時，合約管理人必須依法作為「獨立公正第三方」客觀核算已完成工程價值',
+          '暫停審核該期計價單，直到業主與承包商私下協商完畢'
+        ],
+        ans: 2,
+        exp: '根據 PC 57（p.98），建築師擔任合約管理人具有「雙重角色」：發出指令時是業主代理人，但在進行估驗計價、變更估價與工期展延認證時，必須完全獨立且公正（Impartial），不能偏袒業主。'
+      },
+      {
+        pc: 'PC 15 · Copyright & Moral Rights',
+        q: '一位新客戶帶著另一家建築師事務所完成的設計開發許可（DA）圖紙找上你，希望由你接手完成後續施工圖（Construction Documentation），因為原事務所已與客戶解約。你首先必須確認哪兩件事？',
+        options: [
+          '確認原圖紙的 CAD 圖層標準，以及客戶是否願意支付雙倍設計費',
+          '確認客戶是否已從原建築師取得合法的著作權使用授權（Licence/Assignment），並確保在後續過程中尊重原建築師的精神權利（Moral Rights）',
+          '只要將原圖紙重新描繪一遍並換上自己事務所的圖框，即可自動取得新著作權',
+          '直接開始繪製施工圖，著作權糾紛完全由客戶自行承擔'
+        ],
+        ans: 1,
+        exp: '根據 PC 15（p.49-50），接手其他建築師的創意作品時，必須先核實客戶是否擁有使用原著作權材料的合法許可，同時《著作權修正案（精神權利）2000》保護原創作者的署名權（Attribution）與作品完整權（Integrity），精神權利不可轉讓。'
+      },
+      {
+        pc: 'PC 56 · Substitutions',
+        q: '施工期間，總包商提交了一份外牆防火板替代材料申請（Substitution Request），聲稱價格更便宜且現貨供應。你檢視資料後發現該產品的防火測試報告是依據歐洲標準而非澳洲標準（AS），且涉及外牆結構風壓固定。你應該怎麼做？',
+        options: [
+          '為了幫業主省錢並加快工期，直接批准該替代材料',
+          '只要承包商願意簽署個人保固書，即可核准替代',
+          '拒絕在缺乏澳洲標準合規證明下批准，並將涉及結構風壓與防火性能的部分轉交結構與消防顧問審查，確認達到「同等或更優（Like for Like）」',
+          '將決定權直接推給業主，讓業主自己決定要不要用'
+        ],
+        ans: 2,
+        exp: '根據 PC 56（p.96），建築師審批材料替代必須確保其性能、認證與保固至少「Like for Like」，且絕對不可超越自身專業領域去批准結構或消防工程項目，必須轉交對應專業顧問審核。'
+      },
+      {
+        pc: 'PC 21 · Project Budgets',
+        q: '在專案可行性評估階段，一位住宅開發業主強烈要求你直接給出一份詳細的「工程造價保證書」，作為向投資人募資的依據。根據 PC 21 的實務指引，最恰當的回應是？',
+        options: [
+          '使用網路免費建材價格表自行計算，並簽署造價保證書以展現專業自信',
+          '建議業主聘請獨立工料測量師（Quantity Surveyor, QS）編製詳細成本估算；若僅提供初步造價意見（Opinion of Probable Cost），必須附上明確假設與免責聲明，並確認 PI 保險承保範圍',
+          '將上一個商業辦公大樓的每平方公尺單價直接套用在這個住宅案上',
+          '告知業主建築師完全不參與任何與預算相關的討論'
+        ],
+        ans: 1,
+        exp: '根據 PC 21（p.56），詳細成本估算應由 QS 執行；建築師提供初步概算時必須加註清晰的限制條件（Caveats，如是否含 GST、Contingency），且需注意大多數 PI 保險公司強烈不建議建築師直接提供具保證性質的造價估算。'
+      },
+      {
+        pc: 'PC 52 · Novation',
+        q: '在採用 Design and Construct (D&C) 並進行「合約更替（Novation）」的專案中，當 Novation Deed 正式生效後，原本受聘於業主的建築師其合約關係會發生什麼變化？',
+        options: [
+          '建築師同時與業主及總包商維持兩份平行的全額設計合約',
+          '建築師的聘任合約轉讓給得標總包商，建築師改為對總包商負責以完成施工圖說，且不再擔任業主的合約管理人',
+          '建築師自動成為總包商與業主之間的獨立仲裁官',
+          'Novation 僅改變付款帳戶，建築師的忠誠義務完全不變'
+        ],
+        ans: 1,
+        exp: '根據 PC 52（p.92）與術語定義（p.22），Novation 將建築師與業主的原始合約終止並由總包商承接，建築師轉而成為總包商的顧問，業主需另行聘請第三方擔任 Superintendent 或獨立顧問。'
+      },
+      {
+        pc: 'PC 8 & PC 50 · Country',
+        q: '在一個大型公共社區中心專案中，團隊在概念設計初期曾舉辦過一次原住民社群諮詢會議，之後便進入細部設計與施工階段，未再聯繫該社群。這種做法違反了 NSCA 的哪項核心原則？',
+        options: [
+          '違反了「持續參與（Continued Engagement）」原則：與原住民的互動不能只是前期勾選清單（Box-ticking），必須從專案啟動貫穿至設計、施工與完工全生命週期',
+          '違反了「著作權轉讓」原則：設計圖必須交由社群免費使用',
+          '違反了「價值管理」原則：每次開會都必須削減景觀預算',
+          '沒有違反任何原則，只要概念階段有諮詢就已足夠'
+        ],
+        ans: 0,
+        exp: '根據 PC 50（p.90），與原住民的參與（Engagement）絕非一次性「Box-ticking exercise」，必須從專案構思、設計發展到施工與竣工持續進行，並將傳統監護人的價值觀融入專案全過程。'
+      },
+      {
+        pc: 'PC 22 · Conflicts of Interest',
+        q: '你正在協助業主進行小型商業裝修案的公開招標（Tendering）。在審查投標廠商名單時，你發現其中一家營造廠的董事是你配偶的親哥哥，但該廠商報價確實最低且條件合格。你應該如何處理？',
+        options: [
+          '因為該廠商確實最便宜，保持沉默並直接推薦其得標',
+          '私下將該廠商從名單中剔除，不向業主說明原因',
+          '立即向業主書面揭露此一「實際或潛在利益衝突（Real or Perceived Conflict of Interest）」，並依 AS 4120 招標規範與業主指示處理（如迴避該標單評審）',
+          '要求該親戚提高報價，使其排在第二名以避嫌'
+        ],
+        ans: 2,
+        exp: '根據 PC 22（p.58），建築師在各州《建築師法》及 AS 4120 招標規範下，有強制義務向業主揭露任何「實際或可合理預見的潛在利益衝突（Perceived Conflict of Interest）」，尤其在承包商遴選階段更需高度透明。'
+      },
+      {
+        pc: 'PC 10 & PC 35 · Carbon',
+        q: '業主希望新辦公大樓達成「淨零全生命週期碳排（Net Zero Whole Life Carbon）」目標。在專案初期規劃階段，以下哪項策略對降低全生命週期碳排的效果最顯著？',
+        options: [
+          '在施工結束後購買大量海外碳權抵銷（Carbon Offsets），不需更動設計',
+          '優先評估「適應性再利用（Adaptive Reuse）」既有建築結構、優化被動式節能設計並選用低碳建材，最後才將合規碳抵銷作為最後手段',
+          '僅安裝高效率 LED 照明以降低營運碳（Module B6），忽略建材隱含碳',
+          '等到施工圖完成後再請供應商提供建材碳足跡報告'
+        ],
+        ans: 1,
+        exp: '根據 NSCA p.18 與 PC 35（p.73），設計早期決策（如保留既有結構、減少新材料使用）具有最大的減碳潛力；碳抵銷（Offsets）永遠只能作為「最後手段（Last resort）」，必須先盡最大努力削減營運碳與隱含碳。'
+      },
+      {
+        pc: 'PC 6 · Scope Variations',
+        q: '在細部設計進行到一半時，業主突然決定將原本的「單棟獨棟住宅」改為「兩棟雙拼別墅（Duplex）」，並要求下週就看到新平面。在投入繪圖前，你應該先執行哪個步驟？',
+        options: [
+          '先加班畫出新平面讓業主開心，等完工時再一次性追加設計費',
+          '立即書面通知業主此要求構成「服務範圍變更（Scope of Services Variation）」，說明對時程、交付成果、顧問協調及設計費用的影響，取得業主書面核准後再行作業',
+          '按照原合約費用免費修改，因為設計過程本來就是迭代的',
+          '直接通知結構工程師加倍設計，由工程師向業主請款'
+        ],
+        ans: 1,
+        exp: '根據 PC 6（p.35），建築師必須區分「正常設計迭代」與「實質服務範圍變更」，並在變更發生當下、動工之前書面告知業主對預算、時程與費用的影響並取得核准存檔。'
+      },
+      {
+        pc: 'PC 57 · EOT & Critical Path',
+        q: '工地連續下了兩天小雨，承包商隨即提交了 2 天的工期展延（EOT）申請。你查閱施工進度表後發現，這兩天排定的工作是室內油漆，且屋頂與外窗早已封閉完工，施工進度並未受影響。作為 CA，你應如何裁定？',
+        options: [
+          '只要下雨就必須無條件核准 EOT',
+          '駁回該 EOT 申請，因為承包商未能證明該天氣事件實際延誤了施工進度表上的「要徑（Critical Path）」作業',
+          '折衷給予 1 天工期展延作為善意表示',
+          '將此決定交由業主自行決定是否給假'
+        ],
+        ans: 1,
+        exp: '根據 PC 57（p.98），合約管理人審核 EOT 時必須依據合約條款，核心要件之一是承包商必須證明延誤事件確實影響了「要徑（Critical Path）」進而導致實質竣工日期推遲。'
+      },
+      {
+        pc: 'PC 16 · Safety in Design',
+        q: '你在設計一棟三層樓公寓的平屋頂時，把空調主機與太陽能熱水器配置在靠近女兒牆邊緣的位置。根據澳洲 WHS 法規下的「設計安全（Safety in Design）」義務，你應該如何處理？',
+        options: [
+          '這屬於未來物業管理公司的維護問題，建築師只需在圖面上註明「小心高處作業」即可',
+          '透過設計消除或降低維護人員墜落風險（例如將設備移至安全內側區域、設置固定式安全護欄或安全走道），並記錄於 SiD 風險評估表中',
+          '只要符合建築高度限制，屋頂設備位置不需要考慮維護安全',
+          '交由施工總包商在完工後自行決定是否加裝安全繩扣'
+        ],
+        ans: 1,
+        exp: '根據 NSCA p.26（Safety in Design）與 PC 16，設計師有法定義務確保建築物在未來維護與保養階段也是「安全的工作場所」，應遵循風險控制層級（優先消除危害，而非僅靠警告標語）。'
+      },
+      {
+        pc: 'PC 54 & PC 56 · Defects',
+        q: '在定期工地視察時，你發現承包商正準備澆置一樓浴室樓板的混凝土，但現場防水層與預埋管線的施工品質明顯不符合圖說規範，一旦澆置就會被永久覆蓋。你應該採取什麼行動？',
+        options: [
+          '等下個月的月度例會再向承包商口頭提醒',
+          '立即發出書面建築師指令（Architect\'s Instruction），要求在缺陷整改完成並經查驗合格前不得進行覆蓋澆置，並拍照存證納入缺陷追蹤表',
+          '讓承包商先澆置混凝土，等到實質竣工（Practical Completion）時再列為缺陷',
+          '親自拿工具在現場幫工人調整管線位置'
+        ],
+        ans: 1,
+        exp: '根據 PC 54 與 PC 56（p.94, 96），定期工地視察的核心目的之一就是在「隱蔽工程被覆蓋前（Before works are covered up）」及早發現缺陷並指令整改，避免釀成嚴重結構或漏水後果。'
+      },
+      {
+        pc: 'PC 55 · Document Control',
+        q: '在施工階段，因應現場管線調整，你修改了三張建築平面圖並準備發給總包商與機電顧問。為符合品質保證與防範過失風險，發圖時必須包含哪些關鍵要素？',
+        options: [
+          '直接用通訊軟體把新的 PDF 傳給工地主任即可',
+          '更新圖面修訂版次（Revision Letter/Number）、用雲朵線（Clouding）圈出修改範圍，並隨附載明發行目的、日期、圖號與收件名單的文件傳遞單（Transmittal）',
+          '覆蓋舊檔案名稱並重新上傳雲端硬碟，不需標記修改位置以免圖面雜亂',
+          '僅口頭通知工地主任有改圖，請他自己對照新舊版本差異'
+        ],
+        ans: 1,
+        exp: '根據 PC 55（p.95），施工階段發圖必須有嚴格的版本控制（Revision Identifier）、變更雲朵標記（Clouding）及完整的文件傳遞單（Transmittal），以確保現場按最新圖施工並留下法律舉證紀錄。'
+      },
+      {
+        pc: 'PC 42 · Planning Applications',
+        q: '你已經為業主準備好全套規劃申請（Planning / Development Application）圖說與規劃報告，準備透過政府線上入口網站正式遞件。在按下送出鍵之前，必須完成哪項程序？',
+        options: [
+          '只要業主口頭說「趕快送件」，就可以直接替業主簽名提交',
+          '必須先取得業主與土地所有權人（Client and Owner）對最終申請文件的「書面同意（Written Approval）」',
+          '先送件再把圖紙寄給業主看，以免錯過市政廳審批排期',
+          '只需取得結構工程師的同意即可送件'
+        ],
+        ans: 1,
+        exp: '根據 PC 42（p.81），建築師在向法定主管機關正式提交規劃或開發申請文件之前，必須先取得業主與所有權人的書面核准。'
+      }
+    ];
+
+    // ==================== STATE & PERSISTENCE ====================
+    const DEFAULT_STATE = {
+      syncCode: localStorage.getItem('ape_sync_code') || 'dennis-ape',
+      sfx: true,
+      lastPC: 1,
+      pcStatus: {}, // { 1: 'mastered' | 'review' | 'unlearned' }
+      fcSRS: {},    // { fc1: { interval: 3, nextDue: timestamp, reps: 1 } }
+      quizHistory: {}, // { 0: true/false }
+      streak: 1,
+      lastActiveDate: new Date().toISOString().slice(0, 10),
+      updatedAt: 0
+    };
+
+    let state = loadLocalState();
+    let currentTopic = 'all';
+    let currentModalPC = null;
+    let currentFCIndex = 0;
+    let fcQueue = FLASHCARDS.map((_, i) => i);
+    let currentQuizIndex = 0;
+    let selectedQuizOption = null;
+    let isRemoteUpdating = false;
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem('ape_arcade_state_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { ...DEFAULT_STATE, ...parsed };
+        }
+      } catch (_) {}
+      return { ...DEFAULT_STATE };
+    }
+
+    function updateStreak() {
+      const today = new Date().toISOString().slice(0, 10);
+      if (state.lastActiveDate !== today) {
+        const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+        state.streak = (state.lastActiveDate === yesterday) ? (state.streak || 1) + 1 : 1;
+        state.lastActiveDate = today;
+      }
+    }
+
+    async function saveState(pushToCloud = true) {
+      updateStreak();
+      state.updatedAt = Date.now();
+      localStorage.setItem('ape_arcade_state_v1', JSON.stringify(state));
+      localStorage.setItem('ape_sync_code', state.syncCode);
+      renderAll();
+
+      if (pushToCloud && db && state.syncCode && !isRemoteUpdating) {
+        setCloudStatus('syncing');
+        try {
+          const docRef = doc(db, 'ape_progress', state.syncCode.trim().toLowerCase());
+          await setDoc(docRef, state, { merge: true });
+          setCloudStatus('ok');
+        } catch (err) {
+          console.error('Cloud save error:', err);
+          setCloudStatus('error');
+        }
+      }
+    }
+
+    function setCloudStatus(status) {
+      const dot = document.getElementById('cloud-dot');
+      const label = document.getElementById('cloud-label');
+      if (!dot || !label) return;
+      if (status === 'ok') {
+        dot.className = 'inline-block w-2 h-2 bg-[#00f5d4]';
+        label.textContent = 'CLOUD OK';
+      } else if (status === 'syncing') {
+        dot.className = 'inline-block w-2 h-2 bg-[#fee440] animate-ping';
+        label.textContent = 'SAVING';
+      } else {
+        dot.className = 'inline-block w-2 h-2 bg-[#ff2a6d]';
+        label.textContent = 'LOCAL';
+      }
+    }
+
+    function initCloudListener() {
+      if (!db || !state.syncCode) {
+        setCloudStatus('error');
+        return;
+      }
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      const docRef = doc(db, 'ape_progress', state.syncCode.trim().toLowerCase());
+      setCloudStatus('syncing');
+
+      unsubscribeSnapshot = onSnapshot(docRef, (snap) => {
+        if (snap.exists()) {
+          const remote = snap.data();
+          if ((remote.updatedAt || 0) > (state.updatedAt || 0)) {
+            isRemoteUpdating = true;
+            state = { ...state, ...remote };
+            localStorage.setItem('ape_arcade_state_v1', JSON.stringify(state));
+            renderAll();
+            isRemoteUpdating = false;
+          }
+          setCloudStatus('ok');
+        } else {
+          // Initialize remote doc with local state
+          saveState(true);
+        }
+      }, (err) => {
+        console.warn('Firestore snapshot error:', err);
+        setCloudStatus('error');
+      });
+    }
+
+    // ==================== UI RENDERING ====================
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function renderHUD() {
+      const cleared = Object.values(state.pcStatus).filter(v => v === 'mastered').length;
+      const pct = Math.round((cleared / PC_DATA.length) * 100);
+      document.getElementById('hud-xp-bar').style.width = `${pct}%`;
+      document.getElementById('hud-xp-text').textContent = `${cleared}/60`;
+      document.getElementById('hud-streak').textContent = `${state.streak || 1}D`;
+      document.getElementById('btn-sfx').textContent = state.sfx ? 'SFX:ON' : 'SFX:OFF';
+
+      let rank = 'LV.1 GRADUATE';
+      if (cleared >= 55) rank = 'LV.99 REGISTERED ARCHITECT';
+      else if (cleared >= 40) rank = 'LV.40 APE FINAL BOSS';
+      else if (cleared >= 25) rank = 'LV.25 PRACTICE LEAD';
+      else if (cleared >= 10) rank = 'LV.10 DOC CONTROLLER';
+      document.getElementById('hud-rank').textContent = rank;
+
+      // Resume Card
+      const lastItem = PC_DATA.find(p => p.id === (state.lastPC || 1)) || PC_DATA[0];
+      document.getElementById('resume-pc-badge').textContent = `PC ${lastItem.id}`;
+      document.getElementById('resume-title').textContent = `${lastItem.ape} · ${lastItem.title}`;
+      document.getElementById('resume-desc').textContent = lastItem.req;
+
+      // Due Flashcards count
+      const now = Date.now();
+      const dueCount = FLASHCARDS.filter(fc => {
+        const rec = state.fcSRS[fc.id];
+        return !rec || (rec.nextDue || 0) <= now;
+      }).length;
+      document.getElementById('due-count-badge').textContent = dueCount;
+    }
+
+    function renderTopicFilters() {
+      const container = document.getElementById('topic-filters');
+      container.innerHTML = TOPICS.map(t => {
+        const active = currentTopic === t.id;
+        return `<button onclick="selectTopic('${t.id}')" class="btn-arcade px-3 py-1.5 font-pixel text-[9px] shrink-0 ${
+          active ? 'bg-[#00f5d4] text-black' : 'bg-[#191936] text-slate-300 border-[#2e2e5e]'
+        }">${t.label}</button>`;
+      }).join('');
+    }
+
+    window.renderPCList = function() {
+      const q = (document.getElementById('pc-search').value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('pc-status-filter').value;
+      const list = document.getElementById('pc-list');
+
+      const filtered = PC_DATA.filter(item => {
+        if (currentTopic !== 'all' && item.topic !== currentTopic) return false;
+        const st = state.pcStatus[item.id] || 'unlearned';
+        if (statusFilter !== 'all' && st !== statusFilter) return false;
+        if (q) {
+          const hay = `pc ${item.id} pc${item.id} ${item.ape} ${item.title} ${item.req} ${item.ex}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="arcade-box-dim p-6 text-center text-sm text-slate-400">找不到符合條件的 PC 關卡，請嘗試清除搜尋條件。</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(item => {
+        const st = state.pcStatus[item.id] || 'unlearned';
+        let badge = `<span class="font-pixel text-[8px] bg-[#2e2e5e] text-slate-300 px-1.5 py-0.5">NEW</span>`;
+        let boxClass = 'arcade-box-dim';
+        if (st === 'mastered') {
+          badge = `<span class="font-pixel text-[8px] bg-[#00f5d4] text-black px-1.5 py-0.5">CLEAR</span>`;
+          boxClass = 'arcade-box';
+        } else if (st === 'review') {
+          badge = `<span class="font-pixel text-[8px] bg-[#fee440] text-black px-1.5 py-0.5">GUARD</span>`;
+          boxClass = 'arcade-box-gold';
+        }
+
+        return `
+          <div onclick="openPCModal(${item.id})" class="${boxClass} p-3.5 cursor-pointer hover:brightness-110 transition">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="font-pixel text-[10px] text-[#fee440]">PC ${item.id}</span>
+                <span class="text-[11px] font-bold text-[#00f5d4]">${item.ape}</span>
+              </div>
+              ${badge}
+            </div>
+            <div class="font-bold text-white text-sm sm:text-base mb-1">${item.title}</div>
+            <p class="text-xs text-slate-300 line-clamp-2 leading-relaxed">${item.req}</p>
+          </div>
+        `;
+      }).join('');
+    };
+
+    // ==================== PC MODAL ACTIONS ====================
+    window.openPCModal = function(id) {
+      playTone('select');
+      const item = PC_DATA.find(p => p.id === id);
+      if (!item) return;
+      currentModalPC = id;
+      state.lastPC = id;
+      saveState(false);
+
+      document.getElementById('modal-pc-id').textContent = `PC ${item.id}`;
+      document.getElementById('modal-topic-tag').textContent = item.ape;
+      document.getElementById('modal-pc-title').textContent = item.title;
+      document.getElementById('modal-pc-req').textContent = item.req;
+      document.getElementById('modal-pc-example').textContent = item.ex;
+
+      // Reset active recall mask
+      document.getElementById('modal-pc-example-mask').classList.remove('hidden');
+      document.getElementById('modal-pc-example').classList.add('hidden');
+      document.getElementById('btn-reveal-example').classList.remove('hidden');
+
+      document.getElementById('pc-modal').classList.remove('hidden');
+    };
+
+    window.closePCModal = function() {
+      playTone('select');
+      document.getElementById('pc-modal').classList.add('hidden');
+    };
+
+    window.revealModalExample = function() {
+      playTone('coin');
+      document.getElementById('modal-pc-example-mask').classList.add('hidden');
+      document.getElementById('modal-pc-example').classList.remove('hidden');
+      document.getElementById('btn-reveal-example').classList.add('hidden');
+    };
+
+    window.setPCStatus = function(status) {
+      if (!currentModalPC) return;
+      if (status === 'mastered') playTone('hit');
+      else if (status === 'review') playTone('coin');
+      else playTone('select');
+
+      state.pcStatus[currentModalPC] = status;
+      saveState(true);
+      closePCModal();
+      showToast(status === 'mastered' ? `🎉 PC ${currentModalPC} 破關！經驗值 +1` : `📌 已更新 PC ${currentModalPC} 狀態`);
+    };
+
+    window.resumeLastPC = function() {
+      openPCModal(state.lastPC || 1);
+    };
+
+    window.selectTopic = function(topicId) {
+      playTone('select');
+      currentTopic = topicId;
+      renderTopicFilters();
+      renderPCList();
+    };
+
+    // ==================== FLASHCARDS (SM-2) ====================
+    function renderFlashcard() {
+      const idx = fcQueue[currentFCIndex] ?? 0;
+      const card = FLASHCARDS[idx];
+      const rec = state.fcSRS[card.id];
+
+      document.getElementById('fc-progress-text').textContent = `${currentFCIndex + 1} / ${fcQueue.length}`;
+      document.getElementById('fc-category').textContent = card.cat.toUpperCase();
+      document.getElementById('fc-front').textContent = card.front;
+      document.getElementById('fc-back').textContent = card.back;
+      document.getElementById('fc-example').textContent = card.ex;
+
+      if (!rec) {
+        document.getElementById('fc-interval').textContent = 'STATUS: NEW';
+      } else {
+        const isDue = (rec.nextDue || 0) <= Date.now();
+        document.getElementById('fc-interval').textContent = isDue ? 'DUE NOW!' : `NEXT: ${rec.interval}D`;
+      }
+
+      // Reset to front
+      document.getElementById('fc-back-box').classList.add('hidden');
+      document.getElementById('fc-hint').classList.remove('hidden');
+      document.getElementById('btn-fc-flip').classList.remove('hidden');
+      document.getElementById('fc-rate-buttons').classList.add('hidden');
+
+      // Pills
+      document.getElementById('fc-pills').innerHTML = FLASHCARDS.map((c, i) => {
+        const r = state.fcSRS[c.id];
+        const mastered = r && r.interval >= 7;
+        const isCurr = i === idx;
+        return `<button onclick="jumpFlashcard(${i})" class="px-2 py-1 text-[11px] font-bold border ${
+          isCurr ? 'bg-[#f15bb5] text-white border-white' :
+          mastered ? 'bg-[#00f5d4]/20 text-[#00f5d4] border-[#00f5d4]' :
+          'bg-black text-slate-400 border-[#2e2e5e]'
+        }">${i + 1}</button>`;
+      }).join('');
+    }
+
+    window.flipFlashcard = function() {
+      playTone('coin');
+      document.getElementById('fc-back-box').classList.remove('hidden');
+      document.getElementById('fc-hint').classList.add('hidden');
+      document.getElementById('btn-fc-flip').classList.add('hidden');
+      document.getElementById('fc-rate-buttons').classList.remove('hidden');
+    };
+
+    window.rateFlashcard = function(level) {
+      const idx = fcQueue[currentFCIndex] ?? 0;
+      const card = FLASHCARDS[idx];
+      let days = 0;
+      if (level === 'hard') { days = 0; playTone('miss'); }
+      else if (level === 'good') { days = 3; playTone('select'); }
+      else { days = 7; playTone('hit'); }
+
+      state.fcSRS[card.id] = {
+        interval: days,
+        nextDue: Date.now() + days * 86400000
+      };
+      saveState(true);
+
+      currentFCIndex = (currentFCIndex + 1) % fcQueue.length;
+      renderFlashcard();
+    };
+
+    window.jumpFlashcard = function(i) {
+      playTone('select');
+      fcQueue = FLASHCARDS.map((_, k) => k);
+      currentFCIndex = i;
+      renderFlashcard();
+    };
+
+    window.resetFlashcardFilter = function() {
+      playTone('select');
+      fcQueue = FLASHCARDS.map((_, k) => k);
+      currentFCIndex = 0;
+      renderFlashcard();
+      showToast('已載入全部 22 張核心術語卡');
+    };
+
+    // ==================== BOSS QUIZ ====================
+    function renderQuiz() {
+      const qObj = QUIZ_DATA[currentQuizIndex];
+      selectedQuizOption = null;
+
+      const totalAnswered = Object.keys(state.quizHistory).length;
+      const totalCorrect = Object.values(state.quizHistory).filter(Boolean).length;
+      document.getElementById('quiz-score-display').textContent = `${totalCorrect} / ${totalAnswered}`;
+
+      document.getElementById('quiz-pc-tag').textContent = qObj.pc;
+      document.getElementById('quiz-q-num').textContent = `STAGE ${currentQuizIndex + 1} / ${QUIZ_DATA.length}`;
+      document.getElementById('quiz-question').textContent = qObj.q;
+
+      const fb = document.getElementById('quiz-feedback');
+      fb.classList.add('hidden');
+
+      const letters = ['A', 'B', 'C', 'D'];
+      document.getElementById('quiz-options').innerHTML = qObj.options.map((opt, idx) => `
+        <button onclick="answerQuiz(${idx})" id="q-opt-${idx}" class="btn-arcade w-full text-left bg-[#191936] hover:bg-[#23234a] border-[#2e2e5e] p-3 text-xs sm:text-sm text-slate-100 flex items-start gap-2.5">
+          <span class="font-pixel text-[10px] bg-black text-[#00f5d4] border border-[#00f5d4] px-1.5 py-0.5 shrink-0 mt-0.5">${letters[idx]}</span>
+          <span>${opt}</span>
+        </button>
+      `).join('');
+    }
+
+    window.answerQuiz = function(idx) {
+      if (selectedQuizOption !== null) return;
+      selectedQuizOption = idx;
+      const qObj = QUIZ_DATA[currentQuizIndex];
+      const isRight = idx === qObj.ans;
+
+      state.quizHistory[currentQuizIndex] = isRight;
+      saveState(true);
+
+      if (isRight) playTone('hit');
+      else playTone('miss');
+
+      qObj.options.forEach((_, i) => {
+        const btn = document.getElementById(`q-opt-${i}`);
+        if (i === qObj.ans) {
+          btn.className = 'btn-arcade w-full text-left bg-[#00f5d4] text-black border-black p-3 text-xs sm:text-sm font-bold flex items-start gap-2.5';
+        } else if (i === idx && !isRight) {
+          btn.className = 'btn-arcade w-full text-left bg-[#ff2a6d] text-white border-black p-3 text-xs sm:text-sm font-bold flex items-start gap-2.5';
+        }
+      });
+
+      const fb = document.getElementById('quiz-feedback');
+      fb.classList.remove('hidden');
+      fb.className = isRight
+        ? 'p-3.5 border-2 border-[#00f5d4] bg-[#00f5d4]/10 text-xs sm:text-sm text-slate-100 leading-relaxed'
+        : 'p-3.5 border-2 border-[#ff2a6d] bg-[#ff2a6d]/10 text-xs sm:text-sm text-slate-100 leading-relaxed';
+      fb.innerHTML = `<div class="font-pixel text-[10px] mb-1 ${isRight ? 'text-[#00f5d4]' : 'text-[#ff2a6d]'}">${
+        isRight ? '★ CRITICAL HIT! 回答正確' : '✖ MISS! 正確答案為 ' + ['A', 'B', 'C', 'D'][qObj.ans]
+      }</div><div>${qObj.exp}</div>`;
+    };
+
+    window.nextQuiz = function() {
+      playTone('select');
+      currentQuizIndex = (currentQuizIndex + 1) % QUIZ_DATA.length;
+      renderQuiz();
+    };
+
+    window.prevQuiz = function() {
+      playTone('select');
+      currentQuizIndex = (currentQuizIndex - 1 + QUIZ_DATA.length) % QUIZ_DATA.length;
+      renderQuiz();
+    };
+
+    // ==================== STATS & CLOUD SYNC ====================
+    function renderStats() {
+      const cleared = Object.values(state.pcStatus).filter(v => v === 'mastered').length;
+      const fcMastered = Object.values(state.fcSRS).filter(r => r && r.interval >= 7).length;
+      const totalQ = Object.keys(state.quizHistory).length;
+      const rightQ = Object.values(state.quizHistory).filter(Boolean).length;
+      const acc = totalQ ? Math.round((rightQ / totalQ) * 100) : 0;
+
+      document.getElementById('stat-pc-cleared').textContent = `${cleared}/60`;
+      document.getElementById('stat-fc-mastered').textContent = `${fcMastered}/22`;
+      document.getElementById('stat-quiz-acc').textContent = `${acc}%`;
+      document.getElementById('sync-code-input').value = state.syncCode || 'dennis-ape';
+
+      const topicMeta = [
+        { id: 'T1', name: '1. Role in Society: Ethics & Country' },
+        { id: 'T2', name: '2. Design Delivery, CAA & NCC' },
+        { id: 'T3', name: '3. Practice Management & Insurances' },
+        { id: 'T4', name: '4. Construction Industry, Procurement & Cost' },
+        { id: 'T5', name: '5. During & After Construction (CA)' },
+      ];
+
+      document.getElementById('topic-breakdown').innerHTML = topicMeta.map(tm => {
+        const items = PC_DATA.filter(p => p.topic === tm.id);
+        const done = items.filter(p => state.pcStatus[p.id] === 'mastered').length;
+        const pct = Math.round((done / items.length) * 100);
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-200 font-bold">${tm.name}</span>
+              <span class="font-pixel text-[9px] text-[#00f5d4]">${done}/${items.length}</span>
+            </div>
+            <div class="w-full h-2.5 bg-black border border-[#2e2e5e]">
+              <div class="h-full bg-[#00f5d4]" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.saveSyncCode = function() {
+      const val = (document.getElementById('sync-code-input').value || '').trim();
+      if (!val) return showToast('請輸入有效的同步代碼');
+      playTone('coin');
+      state.syncCode = val;
+      localStorage.setItem('ape_sync_code', val);
+      initCloudListener();
+      showToast(`已連結同步代碼：${val}`);
+    };
+
+    window.forceCloudPull = async function() {
+      if (!db) return showToast('目前無法連線至 Firebase');
+      playTone('select');
+      try {
+        const docRef = doc(db, 'ape_progress', state.syncCode.trim().toLowerCase());
+        const snap = await getDoc(docRef);
+        if (snap.exists()) {
+          state = { ...state, ...snap.data() };
+          localStorage.setItem('ape_arcade_state_v1', JSON.stringify(state));
+          renderAll();
+          showToast('⬇ 已成功從雲端同步最新紀錄！');
+        } else {
+          showToast('雲端尚無此代碼紀錄，已將本機進度上傳');
+          saveState(true);
+        }
+      } catch (e) {
+        showToast('讀取失敗，請檢查 Firestore 權限規則');
+      }
+    };
+
+    window.exportJsonBackup = function() {
+      playTone('select');
+      const code = JSON.stringify(state);
+      navigator.clipboard?.writeText(code);
+      showToast('📋 學習紀錄 JSON 已複製到剪貼簿');
+    };
+
+    window.importJsonBackup = function() {
+      const raw = prompt('請貼上先前複製的 JSON 備份字串：');
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        state = { ...state, ...parsed };
+        saveState(true);
+        showToast('📥 備份匯入成功並已同步雲端！');
+      } catch (_) {
+        showToast('❌ JSON 格式錯誤');
+      }
+    };
+
+    // ==================== NAVIGATION & CONTROLS ====================
+    window.switchTab = function(tab) {
+      playTone('select');
+      ['stages', 'flashcards', 'quiz', 'stats'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          navBtn.className = 'btn-arcade bg-[#00f5d4] text-black py-2 px-1 text-center';
+        } else {
+          navBtn.className = 'btn-arcade bg-[#191936] text-slate-300 py-2 px-1 text-center';
+        }
+      });
+      if (tab === 'flashcards') renderFlashcard();
+      if (tab === 'quiz') renderQuiz();
+      if (tab === 'stats') renderStats();
+    };
+
+    window.openSyncModal = function() {
+      switchTab('stats');
+    };
+
+    window.toggleSfx = function() {
+      state.sfx = !state.sfx;
+      if (state.sfx) playTone('coin');
+      saveState(false);
+    };
+
+    function renderAll() {
+      renderHUD();
+      renderTopicFilters();
+      renderPCList();
+      renderStats();
+    }
+
+    // Boot
+    renderAll();
+    initCloudListener();
+  </script>
+</body>
+</html>
